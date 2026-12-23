@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10×5 Pixel-Editor</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 16px;
+      background: #171717;
+      color: #f2f2f2;
+      font: 16px system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+    main { width: min(100%, 520px); }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    p { color: #aaa; margin: 0 0 22px; }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 5px;
+      width: 100%;
+      aspect-ratio: 2 / 1;
+      padding: 8px;
+      background: #333;
+      border-radius: 10px;
+      touch-action: manipulation;
+    }
+    .pixel {
+      border: 1px solid #555;
+      border-radius: 4px;
+      background: #000;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .pixel.white { background: #fff; border-color: #ddd; }
+    h2 { margin: 24px 0 8px; font-size: 1rem; }
+    pre {
+      margin: 0;
+      padding: 14px;
+      overflow-x: auto;
+      background: #0c0c0c;
+      border: 1px solid #383838;
+      border-radius: 8px;
+      color: #a9e6a9;
+      font: 14px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+      white-space: pre;
+    }
+    .buttons { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button {
+      padding: 9px 13px;
+      border: 1px solid #555;
+      border-radius: 7px;
+      background: #292929;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #3a3a3a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>10 × 5 Pixel-Editor</h1>
+    <p>Klicke auf ein Feld, um zwischen Schwarz (0) und Weiß (1) zu wechseln.</p>
+
+    <div id="grid" aria-label="10 mal 5 Pixel-Raster"></div>
+
+    <h2>Array (transponiert)</h2>
+    <pre id="output"></pre>
+
+    <div class="buttons">
+      <button id="clear">Alles zurücksetzen</button>
+      <button id="copy">Array kopieren</button>
+    </div>
+  </main>
+
+  <script>
+    const WIDTH = 10;
+    const HEIGHT = 5;
+    const pixels = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(0));
+
+    const grid = document.getElementById("grid");
+    const output = document.getElementById("output");
+
+    function getArray() {
+      // Äußere komplett schwarze Spalten des ursprünglichen Rasters entfernen.
+      let first = 0;
+      let last = WIDTH - 1;
+
+      const columnHasWhite = (x) => pixels.some(row => row[x] === 1);
+
+      while (first <= last && !columnHasWhite(first)) first++;
+      while (last >= first && !columnHasWhite(last)) last--;
+
+      if (first > last) return [];
+
+      // Transponieren: Jede ursprüngliche Spalte wird ein Array-Eintrag.
+      return Array.from({ length: last - first + 1 }, (_, x) =>
+        pixels.map(row => row[first + x]).join("")
+      );
+    }
+
+    function updateOutput() {
+      output.textContent = JSON.stringify(getArray());
+    }
+
+    function render() {
+      grid.innerHTML = "";
+
+      for (let y = 0; y < HEIGHT; y++) {
+        for (let x = 0; x < WIDTH; x++) {
+          const pixel = document.createElement("button");
+          pixel.type = "button";
+          pixel.className = "pixel" + (pixels[y][x] ? " white" : "");
+          pixel.setAttribute("aria-label", `Reihe ${y + 1}, Spalte ${x + 1}: ${pixels[y][x] ? "weiß" : "schwarz"}`);
+          pixel.addEventListener("click", () => {
+            pixels[y][x] = pixels[y][x] ? 0 : 1;
+            render();
+          });
+          grid.appendChild(pixel);
+        }
+      }
+
+      updateOutput();
+    }
+
+    document.getElementById("clear").addEventListener("click", () => {
+      pixels.forEach(row => row.fill(0));
+      render();
+    });
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(getArray()));
+        document.getElementById("copy").textContent = "Kopiert!";
+        setTimeout(() => document.getElementById("copy").textContent = "Array kopieren", 1200);
+      } catch {
+        document.getElementById("copy").textContent = "Kopieren nicht möglich";
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
